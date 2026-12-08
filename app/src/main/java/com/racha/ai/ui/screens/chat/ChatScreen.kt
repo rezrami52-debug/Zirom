@@ -224,6 +224,11 @@ fun ChatScreen(
             WeatherCardRacha(currentWeather, cardBackground, cardBorder, primaryGlow)
         }
 
+        OfflineNavigationOverlay(
+            context = context,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp)
+        )
+
         // 4. منطقة الرسائل مع دعم النطق الصوتي والنسخ
         LazyColumn(
             state = listState,
