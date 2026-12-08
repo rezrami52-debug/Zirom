@@ -26,6 +26,10 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -34,7 +38,10 @@ import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.racha.ai.services.navigation.OfflineNavigationService
+import com.racha.ai.services.navigation.OfflineMapPackageManager
 import com.racha.ai.services.navigation.OfflineNavigationSession
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 
 @Composable
 fun OfflineNavigationOverlay(
@@ -43,6 +50,9 @@ fun OfflineNavigationOverlay(
 ) {
     val state by OfflineNavigationSession.state.collectAsState()
     if (!state.active) return
+    val scope = rememberCoroutineScope()
+    val packageManager = remember(context) { OfflineMapPackageManager(context) }
+    var downloadState by remember { mutableStateOf(OfflineMapPackageManager.DownloadState()) }
 
     Card(
         modifier = modifier.fillMaxWidth(),
@@ -104,6 +114,39 @@ fun OfflineNavigationOverlay(
                 color = Color.White,
                 fontSize = 14.sp
             )
+            if (!state.mapDataReady) {
+                Text(
+                    "تحتاج الملاحة دون إنترنت إلى حزمة تونس (حوالي 170 MB).",
+                    color = Color(0xFFFFD166),
+                    fontSize = 11.sp
+                )
+                androidx.compose.material3.TextButton(
+                    enabled = !downloadState.running,
+                    onClick = {
+                        scope.launch {
+                            downloadState = OfflineMapPackageManager.DownloadState(running = true)
+                            val result = packageManager.downloadTunisiaPackage { progress ->
+                                scope.launch(Dispatchers.Main.immediate) {
+                                    downloadState = progress
+                                }
+                            }
+                            if (result.isSuccess && packageManager.isInstalled()) {
+                                downloadState = OfflineMapPackageManager.DownloadState()
+                                OfflineNavigationSession.setRouteStatus(ready = false, mapDataReady = true)
+                            }
+                        }
+                    }
+                ) {
+                    Text(
+                        if (downloadState.running) {
+                            "جارٍ التنزيل ${"%.0f".format(downloadState.progress * 100)}%"
+                        } else {
+                            "تنزيل حزمة خريطة تونس"
+                        },
+                        color = MaterialTheme.colorScheme.primary
+                    )
+                }
+            }
             state.latitude?.let { latitude ->
                 state.longitude?.let { longitude ->
                     Text(
