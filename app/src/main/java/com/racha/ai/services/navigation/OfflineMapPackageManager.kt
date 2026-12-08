@@ -4,6 +4,7 @@ import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.io.FileOutputStream
 import java.net.HttpURLConnection
 import java.net.URL
 
@@ -66,7 +67,7 @@ class OfflineMapPackageManager(private val context: Context) {
             val total = connection.contentLengthLong.let { if (it > 0) it + startingBytes else it }
             var downloaded = startingBytes
             connection.inputStream.use { input ->
-                partial.outputStream(append = resumed).use { output ->
+                FileOutputStream(partial, resumed).use { output ->
                     val buffer = ByteArray(DEFAULT_BUFFER_SIZE)
                     while (true) {
                         val count = input.read(buffer)
