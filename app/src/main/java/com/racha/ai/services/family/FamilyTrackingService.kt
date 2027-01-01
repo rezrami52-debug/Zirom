@@ -97,9 +97,9 @@ class FamilyTrackingService : Service() {
 
     override fun onBind(intent: Intent?): IBinder? = null
 
-    private fun roleFrom(value: String?): FamilyTrackingSession.Role =
-        if (value == "GUARDIAN") FamilyTrackingSession.Role.GUARDIAN
-        else FamilyTrackingSession.Role.CHILD
+    private fun roleFrom(value: String?): FamilyTrackingState.Role =
+        if (value == "GUARDIAN") FamilyTrackingState.Role.GUARDIAN
+        else FamilyTrackingState.Role.CHILD
 
     companion object {
         const val ACTION_START = "com.racha.ai.family_tracking.START"
